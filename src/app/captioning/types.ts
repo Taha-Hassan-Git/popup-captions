@@ -1,4 +1,4 @@
-import type { Caption } from '../../../game-logic/types'
+import type { Caption } from '../../../room-logic/types'
 
 /** A caption as produced by an engine; the room adds the speaker. Reuse an id to update a phrase. */
 export type SpokenCaption = Omit<Caption, 'playerId'>

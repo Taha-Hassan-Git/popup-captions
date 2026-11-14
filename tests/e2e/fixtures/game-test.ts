@@ -1,5 +1,5 @@
 import { test as base, BrowserContext, Page } from '@playwright/test'
-import { GamePage } from './pages/GamePage'
+import { RoomPage } from './pages/GamePage'
 import { HomePage } from './pages/HomePage'
 
 /**
@@ -8,12 +8,12 @@ import { HomePage } from './pages/HomePage'
 export type PlayerContext = {
 	page: Page
 	homePage: HomePage
-	gamePage: GamePage
+	roomPage: RoomPage
 }
 
 type Fixtures = {
 	homePage: HomePage
-	gamePage: GamePage
+	gamePage: RoomPage
 	/** Creates `count` isolated players, each in their own browser context. */
 	createPlayerContext: (count: number) => Promise<PlayerContext[]>
 }
@@ -23,7 +23,7 @@ export const test = base.extend<Fixtures>({
 		await use(new HomePage(page))
 	},
 	gamePage: async ({ page }, use) => {
-		await use(new GamePage(page))
+		await use(new RoomPage(page))
 	},
 	createPlayerContext: async ({ browser }, use) => {
 		const contexts: BrowserContext[] = []
@@ -37,7 +37,7 @@ export const test = base.extend<Fixtures>({
 				players.push({
 					page,
 					homePage: new HomePage(page),
-					gamePage: new GamePage(page),
+					roomPage: new RoomPage(page),
 				})
 			}
 			return players

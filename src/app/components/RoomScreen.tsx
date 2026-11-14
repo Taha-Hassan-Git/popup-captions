@@ -1,8 +1,8 @@
 import { AArrowDown, AArrowUp, CircleHelp, Eye, Mic, QrCode } from 'lucide-react'
 import { ReactNode, useState } from 'react'
 import QRCode from 'react-qr-code'
-import { Role } from '../../../game-logic/types'
-import { useActiveGame } from '../hooks/useGameState'
+import { Role } from '../../../room-logic/types'
+import { useActiveRoom } from '../hooks/useRoomState'
 import { CaptionFeed, ListeningState, MicButton, useMicCaptioning } from './Captions'
 import { HowToPlayContent } from './HowToPlayContent'
 import { Modal } from './Modal'
@@ -32,12 +32,12 @@ export function RoleIcon({ role, className }: { role: Role; className?: string }
 }
 
 export function RoomScreen() {
-	const { gameState } = useActiveGame()
+	const { roomState } = useActiveRoom()
 	const speakers = useSpeakers()
 	const mic = useMicCaptioning()
 	const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE)
 
-	const hasCaptions = gameState.captions.length > 0
+	const hasCaptions = roomState.captions.length > 0
 	let content: ReactNode
 	if (mic.isMic) {
 		content = (
@@ -137,16 +137,16 @@ export function RoomScreen() {
 }
 
 function InviteQRCode({ size }: { size: number }) {
-	const { gameState } = useActiveGame()
+	const { roomState } = useActiveRoom()
 	return (
 		<div className="rounded-3xl bg-white p-5 shadow-xl shadow-gray-900/5 ring-1 ring-gray-900/5">
-			<QRCode size={size} value={getInviteUrl(gameState.roomId)} fgColor="#111827" />
+			<QRCode size={size} value={getInviteUrl(roomState.roomId)} fgColor="#111827" />
 		</div>
 	)
 }
 
 function RoomCode({ testId }: { testId?: string }) {
-	const { gameState } = useActiveGame()
+	const { roomState } = useActiveRoom()
 	return (
 		<div className="flex flex-col items-center gap-1">
 			<span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
@@ -156,7 +156,7 @@ function RoomCode({ testId }: { testId?: string }) {
 				data-testid={testId}
 				className="font-mono text-2xl font-semibold tracking-[0.2em] text-gray-900"
 			>
-				{gameState.roomId}
+				{roomState.roomId}
 			</span>
 		</div>
 	)
@@ -180,8 +180,8 @@ function NoSpeakers() {
 }
 
 function InviteContent() {
-	const { gameState } = useActiveGame()
-	const host = new URL(getInviteUrl(gameState.roomId)).host
+	const { roomState } = useActiveRoom()
+	const host = new URL(getInviteUrl(roomState.roomId)).host
 
 	return (
 		<div className="flex flex-col items-center gap-6 text-center">

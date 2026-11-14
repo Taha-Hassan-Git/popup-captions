@@ -1,21 +1,21 @@
 import usePartySocket from 'partysocket/react'
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
-import { Action, GameInfo, GameState, Player } from '../../../game-logic/types'
+import { Action, RoomInfo, RoomState, Player } from '../../../game-logic/types'
 import { PARTYKIT_HOST, PARTYKIT_SOCKET_PROTOCOL } from '../env'
 
-interface GameContextValue {
-	gameState: GameState
+interface RoomContextValue {
+	roomState: RoomState
 	dispatch: (action: Action) => void
 	localPlayer: Player | null
 }
 
-const gameContext = createContext<GameContextValue>({
-	gameState: null,
+const roomContext = createContext<RoomContextValue>({
+	roomState: null,
 	dispatch: () => {},
 	localPlayer: null,
 })
 
-export function GameProvider({
+export function RoomProvider({
 	children,
 	playerId,
 	roomId,
@@ -24,24 +24,24 @@ export function GameProvider({
 	playerId: string
 	roomId: string
 }) {
-	const [gameState, setGameState] = useState<GameState>(null)
+	const [roomState, setRoomState] = useState<RoomState>(null)
 
 	const socket = usePartySocket({
 		host: PARTYKIT_HOST,
 		protocol: PARTYKIT_SOCKET_PROTOCOL,
-		party: 'game-server',
+		party: 'room-server',
 		room: roomId,
 		id: playerId,
 		onMessage(event) {
-			const message = JSON.parse(event.data) as GameInfo
-			if (message) setGameState(message)
+			const message = JSON.parse(event.data) as RoomInfo
+			if (message) setRoomState(message)
 		},
 	})
 
 	const localPlayer = useMemo(() => {
-		if (!gameState) return null
-		return gameState.players.find((player) => player.id === playerId) ?? null
-	}, [gameState, playerId])
+		if (!roomState) return null
+		return roomState.players.find((player) => player.id === playerId) ?? null
+	}, [roomState, playerId])
 
 	const dispatch = useCallback(
 		(action: Action) => {
@@ -51,30 +51,30 @@ export function GameProvider({
 	)
 
 	return (
-		<gameContext.Provider value={{ gameState, dispatch, localPlayer }}>
+		<roomContext.Provider value={{ roomState, dispatch, localPlayer }}>
 			{children}
-		</gameContext.Provider>
+		</roomContext.Provider>
 	)
 }
 
-export function useGameState(): GameState {
-	return useContext(gameContext).gameState
+export function useRoomState(): RoomState {
+	return useContext(roomContext).roomState
 }
 
 export function useDispatch(): (action: Action) => void {
-	return useContext(gameContext).dispatch
+	return useContext(roomContext).dispatch
 }
 
 /** The local player, or null if viewing as a spectator (never joined a room). */
 export function useLocalPlayer(): Player | null {
-	return useContext(gameContext).localPlayer
+	return useContext(roomContext).localPlayer
 }
 
 /** Asserts the room has loaded. */
-export function useActiveGame(): { gameState: GameInfo; dispatch: (action: Action) => void } {
-	const { gameState, dispatch } = useContext(gameContext)
-	if (!gameState) {
+export function useActiveRoom(): { roomState: RoomInfo; dispatch: (action: Action) => void } {
+	const { roomState, dispatch } = useContext(roomContext)
+	if (!roomState) {
 		throw new Error('Room is still loading')
 	}
-	return { gameState, dispatch }
+	return { roomState, dispatch }
 }

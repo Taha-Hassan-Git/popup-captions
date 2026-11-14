@@ -4,7 +4,11 @@
 	"main": "party/index.ts",
 	"compatibility_date": "2025-01-23",
 	"durable_objects": {
-		"bindings": [{ "name": "GameServer", "class_name": "GameServer" }],
+		"bindings": [{ "name": "RoomServer", "class_name": "RoomServer" }],
 	},
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameServer"] }],
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["GameServer"] },
+		// keeps existing Durable Object data; the old class name must stay in this history
+		{ "tag": "v2", "renamed_classes": [{ "from": "GameServer", "to": "RoomServer" }] },
+	],
 }

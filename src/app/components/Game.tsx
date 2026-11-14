@@ -1,12 +1,12 @@
 'use client'
 import { usePathname } from 'next/navigation'
-import { GameProvider, useGameState } from '../hooks/useGameState'
+import { RoomProvider, useRoomState } from '../hooks/useRoomState'
 import { usePlayerId } from '../hooks/usePlayerId'
 import { LoadingScreen } from './LoadingScreen'
 import { RoomScreen } from './RoomScreen'
 
-const ROUTE = '/game/'
-export default function GameContainer() {
+const ROUTE = '/room/'
+export default function RoomContainer() {
 	const path = usePathname()
 	const roomId = path.slice(ROUTE.length)
 	const playerId = usePlayerId()
@@ -16,13 +16,13 @@ export default function GameContainer() {
 	}
 
 	return (
-		<GameProvider playerId={playerId} roomId={roomId}>
-			<Game />
-		</GameProvider>
+		<RoomProvider playerId={playerId} roomId={roomId}>
+			<Room />
+		</RoomProvider>
 	)
 }
 
-function Game() {
-	const gameState = useGameState()
-	return gameState ? <RoomScreen /> : <LoadingScreen />
+function Room() {
+	const roomState = useRoomState()
+	return roomState ? <RoomScreen /> : <LoadingScreen />
 }

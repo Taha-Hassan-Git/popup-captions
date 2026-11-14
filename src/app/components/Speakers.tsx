@@ -1,7 +1,7 @@
 import classNames from 'classnames'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Caption, Player } from '../../../game-logic/types'
-import { useActiveGame, useLocalPlayer } from '../hooks/useGameState'
+import { Caption, Player } from '../../../room-logic/types'
+import { useActiveRoom, useLocalPlayer } from '../hooks/useRoomState'
 
 const TALKING_TIMEOUT_MS = 1500
 
@@ -25,8 +25,8 @@ export type Speaker = Player & { color: string }
 
 /** Players using their phone as a mic, in join order, each with a stable colour. */
 export function useSpeakers(): Speaker[] {
-	const { gameState } = useActiveGame()
-	const { players } = gameState
+	const { roomState } = useActiveRoom()
+	const { players } = roomState
 	return useMemo(
 		() =>
 			players
@@ -79,10 +79,10 @@ function useTalkingPlayerIds(captions: Caption[]): ReadonlySet<string> {
 }
 
 export function SpeakerBar() {
-	const { gameState } = useActiveGame()
+	const { roomState } = useActiveRoom()
 	const speakers = useSpeakers()
 	const localPlayer = useLocalPlayer()
-	const talking = useTalkingPlayerIds(gameState.captions)
+	const talking = useTalkingPlayerIds(roomState.captions)
 
 	return (
 		<div className="shrink-0 border-b border-gray-200/80 bg-white/80 backdrop-blur">

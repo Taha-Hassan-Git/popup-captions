@@ -12,5 +12,5 @@
 		"resolveJsonModule": true,
 		"isolatedModules": true
 	},
-	"include": ["index.ts", "../game-logic/**/*.ts"]
+	"include": ["index.ts", "../room-logic/**/*.ts"]
 }

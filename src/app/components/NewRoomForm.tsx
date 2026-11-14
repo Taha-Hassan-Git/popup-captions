@@ -2,7 +2,7 @@
 import classNames from 'classnames'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { Role, roles } from '../../../game-logic/types'
+import { Role, roles } from '../../../room-logic/types'
 import { usePlayerId } from '../hooks/usePlayerId'
 import { generateRoomId } from '../utils/generateRoomId'
 import { Button } from './Button'
@@ -13,7 +13,7 @@ import { RoleIcon, roleLabels } from './RoomScreen'
 
 type JoinFormData = { roomId: string; playerName: string; role: Role | null }
 
-const defaultGameFormData: JoinFormData = { roomId: '', playerName: '', role: null }
+const defaultFormData: JoinFormData = { roomId: '', playerName: '', role: null }
 
 const roleDescriptions: Record<Role, string> = {
 	mic: 'This phone listens and sends captions',
@@ -22,16 +22,16 @@ const roleDescriptions: Record<Role, string> = {
 
 const placeHolderRoomId = generateRoomId()
 
-export default function NewGameForm() {
+export default function NewRoomForm() {
 	const searchParams = useSearchParams()
 	const errorMessage = searchParams.get('error')
 	const [expiredError, setExpiredError] = useState<string | null>(null)
 	const showErrorMessage = !!errorMessage && errorMessage !== expiredError
-	const [gameFormData, setGameFormData] = useState<JoinFormData>(defaultGameFormData)
+	const [formData, setFormData] = useState<JoinFormData>(defaultFormData)
 	const [showJoinExisting, setShowJoinExisting] = useState<boolean | undefined>(undefined)
 	const playerId = usePlayerId()
 	const isSubmitDisabled =
-		!gameFormData.playerName || !gameFormData.role || (showJoinExisting && !gameFormData.roomId)
+		!formData.playerName || !formData.role || (showJoinExisting && !formData.roomId)
 
 	useEffect(() => {
 		if (errorMessage) {
@@ -48,7 +48,7 @@ export default function NewGameForm() {
 	if (qrRoomId !== prevQrRoomId) {
 		setPrevQrRoomId(qrRoomId)
 		if (qrRoomId) {
-			setGameFormData((prev) => ({ ...prev, roomId: qrRoomId }))
+			setFormData((prev) => ({ ...prev, roomId: qrRoomId }))
 			setShowJoinExisting(true)
 		}
 	}
@@ -107,10 +107,10 @@ export default function NewGameForm() {
 						name={'roomId'}
 						type={'text'}
 						label={'Room Id:'}
-						value={gameFormData.roomId}
+						value={formData.roomId}
 						placeholder={placeHolderRoomId}
 						handleChange={(e) => {
-							setGameFormData((prev) => {
+							setFormData((prev) => {
 								return { ...prev, roomId: e.target.value }
 							})
 						}}
@@ -122,9 +122,9 @@ export default function NewGameForm() {
 					type={'text'}
 					label={'Your Name:'}
 					placeholder={'...what is your name?'}
-					value={gameFormData.playerName}
+					value={formData.playerName}
 					handleChange={(e) => {
-						setGameFormData((prev) => {
+						setFormData((prev) => {
 							return { ...prev, playerName: e.target.value }
 						})
 					}}
@@ -137,15 +137,15 @@ export default function NewGameForm() {
 							key={role}
 							className={classNames(
 								'flex items-center gap-3 p-3 border rounded-md cursor-pointer',
-								gameFormData.role === role ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
+								formData.role === role ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
 							)}
 						>
 							<input
 								type="radio"
 								name="role"
 								value={role}
-								checked={gameFormData.role === role}
-								onChange={() => setGameFormData((prev) => ({ ...prev, role }))}
+								checked={formData.role === role}
+								onChange={() => setFormData((prev) => ({ ...prev, role }))}
 								className="sr-only"
 							/>
 							<RoleIcon role={role} className="w-6 h-6 text-gray-600" />

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals'
-import { GameManager, MAX_CAPTIONS } from '../game-logic/GameManager'
+import { RoomManager, MAX_CAPTIONS } from '../game-logic/GameManager'
 
 // Constants for player names
 const PLAYER_1 = 'player1'
@@ -8,10 +8,10 @@ const PLAYER_2 = 'player2'
 // Test constants
 const ROOM_ID = 'test-room'
 
-let gameManager: GameManager
+let gameManager: RoomManager
 
 describe('When creating a room...', () => {
-	gameManager = GameManager.createNew({
+	gameManager = RoomManager.createNew({
 		playerName: PLAYER_1,
 		playerId: PLAYER_1,
 		roomId: ROOM_ID,
@@ -32,7 +32,7 @@ describe('When creating a room...', () => {
 
 describe('When joining a room...', () => {
 	beforeEach(() => {
-		gameManager = GameManager.createNew({
+		gameManager = RoomManager.createNew({
 			playerName: PLAYER_1,
 			playerId: PLAYER_1,
 			roomId: ROOM_ID,
@@ -83,7 +83,7 @@ describe('When captioning...', () => {
 	}
 
 	beforeEach(() => {
-		gameManager = GameManager.createNew({
+		gameManager = RoomManager.createNew({
 			playerName: PLAYER_1,
 			playerId: PLAYER_1,
 			roomId: ROOM_ID,

@@ -3,7 +3,7 @@ import { Locator, Page } from '@playwright/test'
 /**
  * Page object for the room screen.
  */
-export class GamePage {
+export class RoomPage {
 	readonly page: Page
 	readonly roomId: Locator
 	readonly speakers: Locator

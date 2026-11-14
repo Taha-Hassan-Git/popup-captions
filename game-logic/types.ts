@@ -23,15 +23,15 @@ export type Player = {
 	role: Role
 }
 
-export interface GameInfo {
+export interface RoomInfo {
 	roomId: string
 	players: Player[]
 	captions: Caption[]
 }
 
-export type GameState = GameInfo | null
+export type RoomState = RoomInfo | null
 
-export interface GameFormInfo {
+export interface RoomFormInfo {
 	roomId: string
 	playerName: string
 	playerId: string

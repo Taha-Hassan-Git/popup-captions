@@ -1,7 +1,7 @@
 import classNames from 'classnames'
 import { LoaderCircle, Mic, MicOff } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { Caption } from '../../../game-logic/types'
+import { Caption } from '../../../room-logic/types'
 import {
 	type CaptionEngineId,
 	getCaptionEngine,
@@ -9,7 +9,7 @@ import {
 	useCaptionEngine,
 	useCaptionEngineChoice,
 } from '../captioning'
-import { useActiveGame, useLocalPlayer } from '../hooks/useGameState'
+import { useActiveRoom, useLocalPlayer } from '../hooks/useRoomState'
 import { useSpeakers } from './Speakers'
 
 const engineLabels: Record<CaptionEngineId, string> = {
@@ -29,10 +29,10 @@ function groupBySpeaker(captions: Caption[]): Caption[][] {
 }
 
 export function CaptionFeed({ fontSize }: { fontSize: number }) {
-	const { gameState } = useActiveGame()
+	const { roomState } = useActiveRoom()
 	const speakers = useSpeakers()
 	const scrollRef = useRef<HTMLDivElement>(null)
-	const { captions, players } = gameState
+	const { captions, players } = roomState
 	const groups = useMemo(() => groupBySpeaker(captions), [captions])
 
 	useEffect(() => {
@@ -117,12 +117,12 @@ export function ListeningState() {
 
 /** Speech-to-caption state for this phone; only does anything when the local player is a mic. */
 export function useMicCaptioning() {
-	const { gameState, dispatch } = useActiveGame()
+	const { roomState, dispatch } = useActiveRoom()
 	const localPlayer = useLocalPlayer()
 	const playerId = localPlayer?.id
 	const [engineId, setEngineId] = useCaptionEngineChoice()
 	const engine = getCaptionEngine(engineId)
-	const roomId = gameState.roomId
+	const roomId = roomState.roomId
 	const context = useMemo(() => ({ roomId, playerId: playerId ?? '' }), [roomId, playerId])
 
 	const sendCaption = useCallback(

@@ -1,9 +1,9 @@
 import { type Connection, getServerByName, routePartykitRequest, Server } from 'partyserver'
-import { GameManager } from '../game-logic/GameManager'
-import { Action, GameFormInfo, GameInfo, isRole } from '../game-logic/types'
+import { RoomManager } from '../room-logic/RoomManager'
+import { Action, isRole, RoomFormInfo, RoomInfo } from '../room-logic/types'
 
 type Env = {
-	GameServer: DurableObjectNamespace<GameServer>
+	RoomServer: DurableObjectNamespace<RoomServer>
 	/** Local dev reads it from .env; deploy with `wrangler secret put ZOOM_API_KEY`. */
 	ZOOM_API_KEY?: string
 }
@@ -13,29 +13,29 @@ const SCRIBE_PATH = /^\/scribe\/([^/]+)$/
 // Clients may configure and close their session, but can't use other Scribe features through our key.
 const ALLOWED_CLIENT_EVENTS = new Set(['session.update', 'session.close'])
 
-export class GameServer extends Server<Env> {
-	gameManager: GameManager | undefined
+export class RoomServer extends Server<Env> {
+	roomManager: RoomManager | undefined
 
 	async onStart() {
-		const savedGame = await this.ctx.storage.get<GameInfo>('game')
-		if (savedGame) {
-			this.gameManager = new GameManager(savedGame)
+		const savedRoom = await this.ctx.storage.get<RoomInfo>('room')
+		if (savedRoom) {
+			this.roomManager = new RoomManager(savedRoom)
 		}
 	}
 
 	async onRequest(req: Request) {
-		const formInfo = (await req.json()) as GameFormInfo
+		const formInfo = (await req.json()) as RoomFormInfo
 		if (!isRole(formInfo.role)) {
 			return new Response('Invalid role', { status: 400 })
 		}
 		try {
-			if (!this.gameManager) {
-				// setting up a new game
-				this.gameManager = GameManager.createNew(formInfo)
-				await this.saveGame()
+			if (!this.roomManager) {
+				// setting up a new room
+				this.roomManager = RoomManager.createNew(formInfo)
+				await this.saveRoom()
 			} else {
-				// new player joining an existing game
-				this.gameManager.handleAction({
+				// new player joining an existing room
+				this.roomManager.handleAction({
 					type: 'player-joined',
 					payload: {
 						name: formInfo.playerName,
@@ -43,25 +43,25 @@ export class GameServer extends Server<Env> {
 						role: formInfo.role,
 					},
 				})
-				await this.saveGame()
-				this.broadcast(JSON.stringify(this.gameManager.getState()))
+				await this.saveRoom()
+				this.broadcast(JSON.stringify(this.roomManager.getState()))
 			}
-			return new Response(JSON.stringify(this.gameManager.getState()), {
+			return new Response(JSON.stringify(this.roomManager.getState()), {
 				status: 200,
 				headers: { 'Content-Type': 'application/json' },
 			})
 		} catch {
-			return new Response('Error creating game', { status: 500 })
+			return new Response('Error creating room', { status: 500 })
 		}
 	}
 
 	onConnect(connection: Connection) {
-		if (!this.gameManager) return
-		connection.send(JSON.stringify(this.gameManager.getState()))
+		if (!this.roomManager) return
+		connection.send(JSON.stringify(this.roomManager.getState()))
 	}
 
 	onMessage(connection: Connection, message: string | ArrayBuffer) {
-		if (!this.gameManager) return
+		if (!this.roomManager) return
 
 		const raw = typeof message === 'string' ? message : new TextDecoder().decode(message)
 		let action: Action
@@ -74,21 +74,21 @@ export class GameServer extends Server<Env> {
 			// the socket id is the player id, so mics can't caption as someone else
 			action = { ...action, payload: { ...action.payload, playerId: connection.id } }
 		}
-		this.gameManager.handleAction(action)
-		this.broadcast(JSON.stringify(this.gameManager.getState()))
+		this.roomManager.handleAction(action)
+		this.broadcast(JSON.stringify(this.roomManager.getState()))
 		if (action.type === 'caption' && action.payload.final) {
-			void this.saveGame()
+			void this.saveRoom()
 		}
 	}
 
-	async saveGame() {
-		if (this.gameManager) {
-			await this.ctx.storage.put<GameInfo>('game', this.gameManager.getState())
+	async saveRoom() {
+		if (this.roomManager) {
+			await this.ctx.storage.put<RoomInfo>('room', this.roomManager.getState())
 		}
 	}
 
 	isMic(playerId: string): boolean {
-		return !!this.gameManager
+		return !!this.roomManager
 			?.getState()
 			.players.some((player) => player.id === playerId && player.role === 'mic')
 	}
@@ -112,7 +112,7 @@ async function relayToScribe(request: Request, env: Env, roomId: string): Promis
 	if (!env.ZOOM_API_KEY) return new Response('Remote captioning is not configured', { status: 503 })
 
 	const playerId = new URL(request.url).searchParams.get('playerId')
-	const room = await getServerByName<Env, GameServer>(env.GameServer, roomId)
+	const room = await getServerByName<Env, RoomServer>(env.RoomServer, roomId)
 	if (!playerId || !(await room.isMic(playerId))) {
 		return new Response('Only mics in this room can caption', { status: 403 })
 	}
@@ -150,7 +150,9 @@ async function relayToScribe(request: Request, env: Env, roomId: string): Promis
 	server.addEventListener('close', (event) => closeQuietly(upstream, event.code, event.reason))
 	upstream.addEventListener('close', (event) => closeQuietly(server, event.code, event.reason))
 	server.addEventListener('error', () => closeQuietly(upstream))
-	upstream.addEventListener('error', () => closeQuietly(server, 1000, 'Zoom Scribe connection failed'))
+	upstream.addEventListener('error', () =>
+		closeQuietly(server, 1000, 'Zoom Scribe connection failed')
+	)
 
 	return new Response(null, { status: 101, webSocket: client })
 }

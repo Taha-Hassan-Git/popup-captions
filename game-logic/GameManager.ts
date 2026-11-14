@@ -1,32 +1,32 @@
-import { Action, Caption, GameFormInfo, GameInfo, Player, Role } from './types'
+import { Action, Caption, RoomFormInfo, RoomInfo, Player, Role } from './types'
 
 export const MAX_CAPTIONS = 50
 export const MAX_CAPTION_LENGTH = 1000
 
-export class GameManager {
-	private game: GameInfo
+export class RoomManager {
+	private room: RoomInfo
 
-	constructor(gameInfo?: GameInfo) {
-		if (gameInfo) {
+	constructor(roomInfo?: RoomInfo) {
+		if (roomInfo) {
 			// rooms saved before captions existed have no captions field
-			this.game = { ...gameInfo, captions: gameInfo.captions ?? [] }
+			this.room = { ...roomInfo, captions: roomInfo.captions ?? [] }
 		} else {
-			throw new Error('Game info is required to initialize GameManager')
+			throw new Error('Room info is required to initialize RoomManager')
 		}
 	}
 
-	static createNew(formInfo: GameFormInfo): GameManager {
-		const initialGame: GameInfo = {
+	static createNew(formInfo: RoomFormInfo): RoomManager {
+		const initialRoom: RoomInfo = {
 			roomId: formInfo.roomId,
 			players: [{ name: formInfo.playerName, id: formInfo.playerId, role: formInfo.role }],
 			captions: [],
 		}
 
-		return new GameManager(initialGame)
+		return new RoomManager(initialRoom)
 	}
 
-	getState(): GameInfo {
-		return this.game
+	getState(): RoomInfo {
+		return this.room
 	}
 
 	handleAction(action: Action): void {
@@ -44,15 +44,15 @@ export class GameManager {
 	}
 
 	private handleCaption(caption: Caption): void {
-		const speaker = this.game.players.find((player) => player.id === caption.playerId)
+		const speaker = this.room.players.find((player) => player.id === caption.playerId)
 		if (speaker?.role !== 'mic') return
 
 		const text = String(caption.text).trim().slice(0, MAX_CAPTION_LENGTH)
-		const existing = this.game.captions.some((c) => c.id === caption.id)
+		const existing = this.room.captions.some((c) => c.id === caption.id)
 
 		let captions: Caption[]
 		if (!text) {
-			captions = this.game.captions.filter((c) => c.id !== caption.id)
+			captions = this.room.captions.filter((c) => c.id !== caption.id)
 		} else {
 			const updated: Caption = {
 				id: String(caption.id),
@@ -61,11 +61,11 @@ export class GameManager {
 				final: Boolean(caption.final),
 			}
 			captions = existing
-				? this.game.captions.map((c) => (c.id === caption.id ? updated : c))
-				: [...this.game.captions, updated]
+				? this.room.captions.map((c) => (c.id === caption.id ? updated : c))
+				: [...this.room.captions, updated]
 		}
 
-		this.game = { ...this.game, captions: captions.slice(-MAX_CAPTIONS) }
+		this.room = { ...this.room, captions: captions.slice(-MAX_CAPTIONS) }
 	}
 
 	private readonly playerNameAdditions: string[] = [
@@ -75,19 +75,19 @@ export class GameManager {
 		'Jr',
 	]
 	private handlePlayerJoined(playerName: string, id: string, role: Role): void {
-		const others = this.game.players.filter((player) => player.id !== id)
+		const others = this.room.players.filter((player) => player.id !== id)
 		const nameTaken = others.some((player) => player.name === playerName)
 		const nameToUse = nameTaken
 			? `${playerName} ${this.playerNameAdditions[Math.floor(Math.random() * this.playerNameAdditions.length)]}`
 			: playerName
 
 		const joiningPlayer: Player = { name: nameToUse, id, role }
-		const isRejoining = others.length !== this.game.players.length
+		const isRejoining = others.length !== this.room.players.length
 
 		const newPlayers = isRejoining
-			? this.game.players.map((player) => (player.id === id ? joiningPlayer : player))
-			: [...this.game.players, joiningPlayer]
+			? this.room.players.map((player) => (player.id === id ? joiningPlayer : player))
+			: [...this.room.players, joiningPlayer]
 
-		this.game = { ...this.game, players: newPlayers }
+		this.room = { ...this.room, players: newPlayers }
 	}
 }

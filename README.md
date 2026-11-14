@@ -11,7 +11,6 @@ Anyone can open a room. Everyone who joins chooses whether their phone is a **mi
 - Real-time caption sharing across phones
 - Mic and audience roles chosen on join
 - Score tracking system
-- Round-based gameplay
 - QR code sharing for easy room joining
 
 ## Tech Stack
@@ -105,7 +104,7 @@ NEXT_PUBLIC_PARTYKIT_HOST=popup.<your-subdomain>.workers.dev
 
 ## Project Structure
 
-- `/game-logic`: Core game logic and types
+- `/room-logic`: Core room logic and types
 - `/src/app/components`: React components
 - `/src/app/hooks`: Custom React hooks
 - `/src/app/utils`: Utility functions

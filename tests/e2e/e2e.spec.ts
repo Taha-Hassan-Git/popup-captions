@@ -1,4 +1,4 @@
-import { expect, PlayerContext, test } from './fixtures/game-test'
+import { expect, PlayerContext, test } from './fixtures/room-test'
 
 test.describe('Player join behaviour', () => {
 	test.describe('Homepage', () => {
@@ -31,21 +31,21 @@ test.describe('Player join behaviour', () => {
 			await expect(homePage.joinRoomFormButton).toBeVisible()
 		})
 
-		test('Can create a room and go straight in', async ({ homePage, gamePage }) => {
+		test('Can create a room and go straight in', async ({ homePage, roomPage }) => {
 			await homePage.createNewButton.click()
 			await homePage.nameInput.fill('PlayerName')
 			await homePage.micRoleOption.click()
 			await homePage.createRoomFormButton.click()
 
-			await expect(gamePage.startCaptioningButton).toBeVisible()
-			await expect(gamePage.speakers).toHaveCount(1)
+			await expect(roomPage.startCaptioningButton).toBeVisible()
+			await expect(roomPage.speakers).toHaveCount(1)
 
-			await gamePage.inviteButton.click()
-			await expect(gamePage.roomId).toHaveText(gamePage.getRoomIdFromUrl())
+			await roomPage.inviteButton.click()
+			await expect(roomPage.roomId).toHaveText(roomPage.getRoomIdFromUrl())
 		})
 	})
 
-	test.describe('Game Room', () => {
+	test.describe('Room', () => {
 		test('Multiple speakers can join the same room', async ({ createPlayerContext }) => {
 			const [player1, player2, player3] = await createPlayerContext(3)
 
@@ -54,14 +54,14 @@ test.describe('Player join behaviour', () => {
 
 			// Player 2 joins
 			await joinRoom(player2, roomId, 'Player2', 'mic')
-			await expect(player1.gamePage.speakers).toHaveCount(2)
-			await expect(player2.gamePage.speakers).toHaveCount(2)
+			await expect(player1.roomPage.speakers).toHaveCount(2)
+			await expect(player2.roomPage.speakers).toHaveCount(2)
 
 			// Player 3 joins
 			await joinRoom(player3, roomId, 'Player3', 'mic')
-			await expect(player1.gamePage.speakers).toHaveCount(3)
-			await expect(player2.gamePage.speakers).toHaveCount(3)
-			await expect(player3.gamePage.speakers).toHaveCount(3)
+			await expect(player1.roomPage.speakers).toHaveCount(3)
+			await expect(player2.roomPage.speakers).toHaveCount(3)
+			await expect(player3.roomPage.speakers).toHaveCount(3)
 		})
 
 		test('Audience members are not shown as speakers', async ({ createPlayerContext }) => {
@@ -70,8 +70,8 @@ test.describe('Player join behaviour', () => {
 			const roomId = await createRoom(player1, 'Player1')
 			await joinRoom(player2, roomId, 'Player2', 'audience')
 
-			await expect(player2.gamePage.speakers).toHaveCount(1)
-			await expect(player2.gamePage.startCaptioningButton).toBeHidden()
+			await expect(player2.roomPage.speakers).toHaveCount(1)
+			await expect(player2.roomPage.startCaptioningButton).toBeHidden()
 		})
 
 		test('Players with duplicate names can still join', async ({ createPlayerContext }) => {
@@ -82,8 +82,8 @@ test.describe('Player join behaviour', () => {
 
 			// Player 2 joins with the same name
 			await joinRoom(player2, roomId, 'SameName', 'mic')
-			await expect(player1.gamePage.speakers).toHaveCount(2)
-			await expect(player2.gamePage.speakers).toHaveCount(2)
+			await expect(player1.roomPage.speakers).toHaveCount(2)
+			await expect(player2.roomPage.speakers).toHaveCount(2)
 		})
 	})
 
@@ -113,7 +113,7 @@ test.describe('Player join behaviour', () => {
 			const roomId = await createRoom(mic, 'Speaker')
 			await joinRoom(audience, roomId, 'Listener', 'audience')
 
-			await mic.gamePage.startCaptioningButton.click()
+			await mic.roomPage.startCaptioningButton.click()
 			await mic.page.evaluate(() => {
 				const recognition = (
 					window as unknown as { __recognition: { onresult: (event: unknown) => void } }
@@ -144,8 +144,8 @@ async function createRoom(context: PlayerContext, name: string): Promise<string>
 	await context.homePage.micRoleOption.click()
 	await context.homePage.createRoomFormButton.click()
 
-	await expect(context.gamePage.startCaptioningButton).toBeVisible()
-	return context.gamePage.getRoomIdFromUrl()
+	await expect(context.roomPage.startCaptioningButton).toBeVisible()
+	return context.roomPage.getRoomIdFromUrl()
 }
 
 async function joinRoom(
@@ -165,7 +165,7 @@ async function joinRoom(
 	}
 	await context.homePage.joinRoomFormButton.click()
 
-	await expect(context.gamePage.inviteButton).toBeVisible()
+	await expect(context.roomPage.inviteButton).toBeVisible()
 	// The mic button only appears once this phone has joined as a mic
-	if (role === 'mic') await expect(context.gamePage.startCaptioningButton).toBeVisible()
+	if (role === 'mic') await expect(context.roomPage.startCaptioningButton).toBeVisible()
 }
