@@ -2,9 +2,21 @@ import classNames from 'classnames'
 import { LoaderCircle, Mic, MicOff } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Caption } from '../../../game-logic/types'
-import { activeCaptionEngine, SpokenCaption, useCaptionEngine } from '../captioning'
+import {
+	type CaptionEngineId,
+	getCaptionEngine,
+	SpokenCaption,
+	useCaptionEngine,
+	useCaptionEngineChoice,
+} from '../captioning'
 import { useActiveGame, useLocalPlayer } from '../hooks/useGameState'
 import { useSpeakers } from './Speakers'
+
+const engineLabels: Record<CaptionEngineId, string> = {
+	'web-speech': 'Browser',
+	'local-model': 'On-device',
+	'zoom-scribe': 'Zoom',
+}
 
 function groupBySpeaker(captions: Caption[]): Caption[][] {
 	const groups: Caption[][] = []
@@ -108,7 +120,8 @@ export function useMicCaptioning() {
 	const { gameState, dispatch } = useActiveGame()
 	const localPlayer = useLocalPlayer()
 	const playerId = localPlayer?.id
-	const engine = activeCaptionEngine
+	const [engineId, setEngineId] = useCaptionEngineChoice()
+	const engine = getCaptionEngine(engineId)
 	const roomId = gameState.roomId
 	const context = useMemo(() => ({ roomId, playerId: playerId ?? '' }), [roomId, playerId])
 
@@ -125,6 +138,8 @@ export function useMicCaptioning() {
 
 	return {
 		isMic,
+		engineId,
+		setEngineId,
 		supported,
 		listening,
 		starting,
@@ -142,6 +157,8 @@ export function useMicCaptioning() {
 }
 
 export function MicButton({
+	engineId,
+	setEngineId,
 	supported,
 	listening,
 	starting,
@@ -153,6 +170,8 @@ export function MicButton({
 	stop,
 }: Pick<
 	ReturnType<typeof useMicCaptioning>,
+	| 'engineId'
+	| 'setEngineId'
 	| 'supported'
 	| 'listening'
 	| 'starting'
@@ -175,48 +194,74 @@ export function MicButton({
 	const problem = unsupportedMessage ?? error
 
 	return (
-		<div className="h-full flex flex-col items-center justify-center gap-6 px-6 text-center">
-			<div className="relative grid place-items-center size-32">
-				{listening && <Ripples className="bg-red-500/25" />}
-				<button
-					type="button"
-					aria-label={listening ? 'Stop captioning' : 'Start captioning'}
-					disabled={!supported || starting}
-					onClick={listening ? stop : start}
-					className={classNames(
-						'relative grid place-items-center size-32 rounded-full transition duration-300 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-50',
-						listening
-							? 'bg-gradient-to-b from-red-500 to-red-600 text-white shadow-xl shadow-red-600/30 focus-visible:ring-red-300'
-							: 'bg-white text-gray-900 shadow-xl shadow-gray-900/10 ring-1 ring-gray-900/5 hover:shadow-2xl hover:shadow-gray-900/15 focus-visible:ring-gray-300'
-					)}
-				>
-					{starting ? (
-						<LoaderCircle aria-hidden className="size-11 animate-spin text-gray-400" />
-					) : listening ? (
-						<Mic aria-hidden className="size-12" />
-					) : (
-						<MicOff aria-hidden className="size-12" />
-					)}
-				</button>
-			</div>
-			<div aria-live="polite" className="max-w-xs">
-				<p className="flex items-center justify-center gap-2 text-xl font-semibold tracking-tight text-gray-900">
-					{listening && (
-						<span
-							aria-hidden
-							className="size-2 rounded-full bg-red-500 motion-safe:animate-pulse"
-						/>
-					)}
-					{title}
-				</p>
-				<p className={classNames('mt-1 text-sm', problem ? 'text-red-600' : 'text-gray-500')}>
-					{problem ?? detail}
-				</p>
-				{devInfo && (
-					<p className="mt-3 rounded-md bg-amber-100 px-2 py-1 font-mono text-xs text-amber-900">
-						{devInfo}
+		// scrolls instead of spilling over neighbours when the captions panel leaves it little height
+		<div className="h-full overflow-y-auto overscroll-contain">
+			<div className="min-h-full flex flex-col items-center justify-center gap-6 px-6 py-4 text-center">
+				<div className="relative grid place-items-center size-32 shrink-0">
+					{listening && <Ripples className="bg-red-500/25" />}
+					<button
+						type="button"
+						aria-label={listening ? 'Stop captioning' : 'Start captioning'}
+						disabled={!supported || starting}
+						onClick={listening ? stop : start}
+						className={classNames(
+							'relative grid place-items-center size-32 rounded-full transition duration-300 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-50',
+							listening
+								? 'bg-gradient-to-b from-red-500 to-red-600 text-white shadow-xl shadow-red-600/30 focus-visible:ring-red-300'
+								: 'bg-white text-gray-900 shadow-xl shadow-gray-900/10 ring-1 ring-gray-900/5 hover:shadow-2xl hover:shadow-gray-900/15 focus-visible:ring-gray-300'
+						)}
+					>
+						{starting ? (
+							<LoaderCircle aria-hidden className="size-11 animate-spin text-gray-400" />
+						) : listening ? (
+							<Mic aria-hidden className="size-12" />
+						) : (
+							<MicOff aria-hidden className="size-12" />
+						)}
+					</button>
+				</div>
+				<div aria-live="polite" className="max-w-xs">
+					<p className="flex items-center justify-center gap-2 text-xl font-semibold tracking-tight text-gray-900">
+						{listening && (
+							<span
+								aria-hidden
+								className="size-2 rounded-full bg-red-500 motion-safe:animate-pulse"
+							/>
+						)}
+						{title}
 					</p>
-				)}
+					<p className={classNames('mt-1 text-sm', problem ? 'text-red-600' : 'text-gray-500')}>
+						{problem ?? detail}
+					</p>
+					{devInfo && (
+						<p className="mt-3 rounded-md bg-amber-100 px-2 py-1 font-mono text-xs text-amber-900">
+							{devInfo}
+						</p>
+					)}
+				</div>
+				<div
+					role="group"
+					aria-label="Captioning engine"
+					className="flex rounded-full bg-gray-100 p-1 ring-1 ring-inset ring-gray-900/5"
+				>
+					{(Object.keys(engineLabels) as CaptionEngineId[]).map((id) => (
+						<button
+							key={id}
+							type="button"
+							aria-pressed={id === engineId}
+							disabled={listening || starting}
+							onClick={() => setEngineId(id)}
+							className={classNames(
+								'rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400',
+								id === engineId
+									? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-900/5'
+									: 'text-gray-500 hover:text-gray-900 disabled:hover:text-gray-500'
+							)}
+						>
+							{engineLabels[id]}
+						</button>
+					))}
+				</div>
 			</div>
 		</div>
 	)

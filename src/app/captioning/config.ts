@@ -1,18 +1,12 @@
 import type { DataType } from '@huggingface/transformers'
 
-/**
- * Central switch for how phones turn speech into captions.
- * Change `engine` here, or set NEXT_PUBLIC_CAPTION_ENGINE in .env.local to override it per environment.
- */
+/** Central settings for how phones turn speech into captions; each mic picks an engine on the room screen. */
 export const captionEngineIds = ['web-speech', 'local-model', 'zoom-scribe'] as const
 export type CaptionEngineId = (typeof captionEngineIds)[number]
 
-const defaultEngine: CaptionEngineId = 'web-speech'
-
-const envEngine = captionEngineIds.find((id) => id === process.env.NEXT_PUBLIC_CAPTION_ENGINE)
-
 export const captionConfig = {
-	engine: envEngine ?? defaultEngine,
+	/** Used until a phone picks an engine. */
+	defaultEngine: 'web-speech' as CaptionEngineId,
 
 	localModel: {
 		/**

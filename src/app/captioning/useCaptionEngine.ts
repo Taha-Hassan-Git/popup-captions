@@ -10,7 +10,7 @@ export function useCaptionEngine(
 	const supported = useMemo(() => engine.isSupported(), [engine])
 	const [session, setSession] = useState<CaptionSession | null>(null)
 	const [starting, setStarting] = useState(false)
-	const [error, setError] = useState<string | null>(null)
+	const [error, setError] = useState<{ engine: CaptionEngine; message: string } | null>(null)
 	const [progress, setProgress] = useState<string | null>(null)
 	const sessionRef = useRef<CaptionSession | null>(null)
 	const startingRef = useRef(false)
@@ -28,13 +28,14 @@ export function useCaptionEngine(
 		startingRef.current = true
 		setStarting(true)
 		setError(null)
+		const reportError = (message: string) => setError({ engine, message })
 
 		let ended = false
 		try {
 			const newSession = await engine.start(
 				{
 					onCaption: (caption) => onCaptionRef.current(caption),
-					onError: setError,
+					onError: reportError,
 					onProgress: setProgress,
 					onEnd: () => {
 						ended = true
@@ -51,7 +52,7 @@ export function useCaptionEngine(
 				setSession(newSession)
 			}
 		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Could not start captioning.')
+			reportError(err instanceof Error ? err.message : 'Could not start captioning.')
 		} finally {
 			startingRef.current = false
 			setStarting(false)
@@ -77,7 +78,7 @@ export function useCaptionEngine(
 		starting,
 		status: session?.status ?? null,
 		debugInfo: session?.debugInfo ?? null,
-		error,
+		error: error?.engine === engine ? error.message : null,
 		progress,
 		start,
 		stop,
