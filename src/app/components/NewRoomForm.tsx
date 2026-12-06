@@ -30,8 +30,11 @@ export default function NewRoomForm() {
 	const [formData, setFormData] = useState<JoinFormData>(defaultFormData)
 	const [showJoinExisting, setShowJoinExisting] = useState<boolean | undefined>(undefined)
 	const playerId = usePlayerId()
+	const needsName = formData.role === 'mic'
 	const isSubmitDisabled =
-		!formData.playerName || !formData.role || (showJoinExisting && !formData.roomId)
+		!formData.role ||
+		(needsName && !formData.playerName.trim()) ||
+		(showJoinExisting && !formData.roomId)
 
 	useEffect(() => {
 		if (errorMessage) {
@@ -83,32 +86,35 @@ export default function NewRoomForm() {
 	}
 	return (
 		<Panel className="!p-0 mt-5">
-			<div className="flex w-full">
-				<Button
-					variant={showJoinExisting ? 'secondary' : 'disabled'}
-					className="flex-1 px-2 rounded-tl-md rounded-r-none rounded-none bg-gray-100 disabled:bg-white disabled:text-gray-800"
-					disabled={showJoinExisting}
-					onClick={() => setShowJoinExisting(true)}
-				>
-					Join existing room
-				</Button>
-				<Button
-					variant={!showJoinExisting ? 'secondary' : 'disabled'}
-					className="flex-1 px-2 rounded-tr-md rounded-l-none rounded-none bg-gray-100 disabled:bg-white disabled:text-gray-800"
-					disabled={!showJoinExisting}
-					onClick={() => setShowJoinExisting(false)}
-				>
-					Create new room
-				</Button>
-			</div>
+			{!qrRoomId && (
+				<div className="flex w-full">
+					<Button
+						variant={showJoinExisting ? 'secondary' : 'disabled'}
+						className="flex-1 px-2 rounded-tl-md rounded-r-none rounded-none bg-gray-100 disabled:bg-white disabled:text-gray-800"
+						disabled={showJoinExisting}
+						onClick={() => setShowJoinExisting(true)}
+					>
+						Join existing room
+					</Button>
+					<Button
+						variant={!showJoinExisting ? 'secondary' : 'disabled'}
+						className="flex-1 px-2 rounded-tr-md rounded-l-none rounded-none bg-gray-100 disabled:bg-white disabled:text-gray-800"
+						disabled={!showJoinExisting}
+						onClick={() => setShowJoinExisting(false)}
+					>
+						Create new room
+					</Button>
+				</div>
+			)}
 			<div className="p-8 flex flex-col gap-5 w-full">
 				{showJoinExisting && (
 					<Input
 						name={'roomId'}
 						type={'text'}
 						label={'Room Id:'}
-						value={formData.roomId}
+						value={qrRoomId ?? formData.roomId}
 						placeholder={placeHolderRoomId}
+						readOnly={!!qrRoomId}
 						handleChange={(e) => {
 							setFormData((prev) => {
 								return { ...prev, roomId: e.target.value }
@@ -117,18 +123,6 @@ export default function NewRoomForm() {
 					/>
 				)}
 
-				<Input
-					name={'playerName'}
-					type={'text'}
-					label={'Your Name:'}
-					placeholder={'...what is your name?'}
-					value={formData.playerName}
-					handleChange={(e) => {
-						setFormData((prev) => {
-							return { ...prev, playerName: e.target.value }
-						})
-					}}
-				/>
 				<input readOnly className="hidden" name="playerId" value={playerId}></input>
 				<fieldset className="flex flex-col gap-2">
 					<legend className="mb-2">Use this phone as:</legend>
@@ -156,6 +150,20 @@ export default function NewRoomForm() {
 						</label>
 					))}
 				</fieldset>
+				{needsName && (
+					<Input
+						name={'playerName'}
+						type={'text'}
+						label={'Your Name:'}
+						placeholder={'...what is your name?'}
+						value={formData.playerName}
+						handleChange={(e) => {
+							setFormData((prev) => {
+								return { ...prev, playerName: e.target.value }
+							})
+						}}
+					/>
+				)}
 				<div className="self-center w-full">
 					<Button
 						disabled={isSubmitDisabled}

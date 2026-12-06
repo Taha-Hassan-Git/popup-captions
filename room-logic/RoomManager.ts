@@ -3,6 +3,11 @@ import { Action, Caption, Player, Role, RoomFormInfo, RoomInfo } from './types'
 export const MAX_CAPTIONS = 50
 export const MAX_CAPTION_LENGTH = 1000
 
+/** Only mics are shown by name, so audience members don't have one. */
+export function playerNameFor(role: Role, name: unknown): string {
+	return role === 'mic' ? String(name ?? '').trim() : ''
+}
+
 export class RoomManager {
 	private room: RoomInfo
 
@@ -18,7 +23,13 @@ export class RoomManager {
 	static createNew(formInfo: RoomFormInfo): RoomManager {
 		const initialRoom: RoomInfo = {
 			roomId: formInfo.roomId,
-			players: [{ name: formInfo.playerName, id: formInfo.playerId, role: formInfo.role }],
+			players: [
+				{
+					name: playerNameFor(formInfo.role, formInfo.playerName),
+					id: formInfo.playerId,
+					role: formInfo.role,
+				},
+			],
 			captions: [],
 		}
 
@@ -75,11 +86,12 @@ export class RoomManager {
 		'Jr',
 	]
 	private handlePlayerJoined(playerName: string, id: string, role: Role): void {
+		const name = playerNameFor(role, playerName)
 		const others = this.room.players.filter((player) => player.id !== id)
-		const nameTaken = others.some((player) => player.name === playerName)
+		const nameTaken = role === 'mic' && others.some((player) => player.name === name)
 		const nameToUse = nameTaken
-			? `${playerName} ${this.playerNameAdditions[Math.floor(Math.random() * this.playerNameAdditions.length)]}`
-			: playerName
+			? `${name} ${this.playerNameAdditions[Math.floor(Math.random() * this.playerNameAdditions.length)]}`
+			: name
 
 		const joiningPlayer: Player = { name: nameToUse, id, role }
 		const isRejoining = others.length !== this.room.players.length

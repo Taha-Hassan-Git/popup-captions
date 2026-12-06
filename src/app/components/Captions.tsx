@@ -15,7 +15,7 @@ import { useSpeakers } from './Speakers'
 const engineLabels: Record<CaptionEngineId, string> = {
 	'web-speech': 'Browser',
 	'local-model': 'On-device',
-	'zoom-scribe': 'Zoom',
+	'zoom-scribe': 'External API',
 }
 
 function groupBySpeaker(captions: Caption[]): Caption[][] {

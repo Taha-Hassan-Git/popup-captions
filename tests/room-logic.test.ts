@@ -43,31 +43,45 @@ describe('When joining a room...', () => {
 	it('adds players with their chosen role', () => {
 		roomManager.handleAction({
 			type: 'player-joined',
-			payload: { id: PLAYER_2, name: PLAYER_2, role: 'audience' },
+			payload: { id: PLAYER_2, name: PLAYER_2, role: 'mic' },
 		})
 
 		const roomState = roomManager.getState()
 		expect(roomState.players).toHaveLength(2)
 		expect(roomState.players[1].name).toEqual(PLAYER_2)
-		expect(roomState.players[1].role).toEqual('audience')
+		expect(roomState.players[1].role).toEqual('mic')
+	})
+
+	it('adds audience members without a name', () => {
+		for (const id of [PLAYER_2, 'player3']) {
+			roomManager.handleAction({
+				type: 'player-joined',
+				payload: { id, name: 'ignored', role: 'audience' },
+			})
+		}
+
+		const [, ...audience] = roomManager.getState().players
+		expect(audience.map(({ name, role }) => ({ name, role }))).toEqual([
+			{ name: '', role: 'audience' },
+			{ name: '', role: 'audience' },
+		])
 	})
 
 	it('updates a rejoining player instead of duplicating them', () => {
 		roomManager.handleAction({
 			type: 'player-joined',
-			payload: { id: PLAYER_1, name: 'renamed', role: 'audience' },
+			payload: { id: PLAYER_1, name: 'renamed', role: 'mic' },
 		})
 
 		const [player] = roomManager.getState().players
 		expect(roomManager.getState().players).toHaveLength(1)
 		expect(player.name).toEqual('renamed')
-		expect(player.role).toEqual('audience')
 	})
 
-	it('gives a different player with the same name a distinct name', () => {
+	it('gives a different mic with the same name a distinct name', () => {
 		roomManager.handleAction({
 			type: 'player-joined',
-			payload: { id: PLAYER_2, name: PLAYER_1, role: 'audience' },
+			payload: { id: PLAYER_2, name: PLAYER_1, role: 'mic' },
 		})
 
 		const players = roomManager.getState().players

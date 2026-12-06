@@ -1,5 +1,5 @@
 import { type Connection, getServerByName, routePartykitRequest, Server } from 'partyserver'
-import { RoomManager } from '../room-logic/RoomManager'
+import { playerNameFor, RoomManager } from '../room-logic/RoomManager'
 import { Action, isRole, RoomFormInfo, RoomInfo } from '../room-logic/types'
 
 type Env = {
@@ -27,6 +27,9 @@ export class RoomServer extends Server<Env> {
 		const formInfo = (await req.json()) as RoomFormInfo
 		if (!isRole(formInfo.role)) {
 			return new Response('Invalid role', { status: 400 })
+		}
+		if (formInfo.role === 'mic' && !playerNameFor('mic', formInfo.playerName)) {
+			return new Response('Mics need a name', { status: 400 })
 		}
 		try {
 			if (!this.roomManager) {

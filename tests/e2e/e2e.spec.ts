@@ -18,11 +18,16 @@ test.describe('Player join behaviour', () => {
 			await expect(homePage.createRoomFormButton).toBeVisible()
 			await expect(homePage.joinRoomFormButton).toBeHidden()
 
-			// The submit button is disabled until a name and role are chosen
-			await expect(homePage.createRoomFormButton).toBeDisabled()
-			await homePage.nameInput.fill('PlayerName')
+			// The submit button is disabled until a role is chosen, and mics also need a name
 			await expect(homePage.createRoomFormButton).toBeDisabled()
 			await homePage.micRoleOption.click()
+			await expect(homePage.createRoomFormButton).toBeDisabled()
+			await homePage.nameInput.fill('PlayerName')
+			await expect(homePage.createRoomFormButton).toBeEnabled()
+
+			// The audience don't need a name
+			await homePage.audienceRoleOption.click()
+			await expect(homePage.nameInput).toBeHidden()
 			await expect(homePage.createRoomFormButton).toBeEnabled()
 
 			// Switch to the join room form
@@ -33,8 +38,8 @@ test.describe('Player join behaviour', () => {
 
 		test('Can create a room and go straight in', async ({ homePage, roomPage }) => {
 			await homePage.createNewButton.click()
-			await homePage.nameInput.fill('PlayerName')
 			await homePage.micRoleOption.click()
+			await homePage.nameInput.fill('PlayerName')
 			await homePage.createRoomFormButton.click()
 
 			await expect(roomPage.startCaptioningButton).toBeVisible()
@@ -68,10 +73,27 @@ test.describe('Player join behaviour', () => {
 			const [player1, player2] = await createPlayerContext(2)
 
 			const roomId = await createRoom(player1, 'Player1')
-			await joinRoom(player2, roomId, 'Player2', 'audience')
+			await joinRoom(player2, roomId, null, 'audience')
 
 			await expect(player2.roomPage.speakers).toHaveCount(1)
 			await expect(player2.roomPage.startCaptioningButton).toBeHidden()
+		})
+
+		test('Scanning the QR code fills in a room code that cannot be changed', async ({
+			createPlayerContext,
+		}) => {
+			const [host, guest] = await createPlayerContext(2)
+			const roomId = await createRoom(host, 'Host')
+
+			await guest.page.goto(`/?roomId=${roomId}`)
+			await expect(guest.homePage.roomIdInput).toHaveValue(roomId)
+			await expect(guest.homePage.roomIdInput).not.toBeEditable()
+			await expect(guest.homePage.createNewButton).toBeHidden()
+
+			await guest.homePage.audienceRoleOption.click()
+			await guest.homePage.joinRoomFormButton.click()
+			await expect(guest.roomPage.inviteButton).toBeVisible()
+			expect(guest.roomPage.getRoomIdFromUrl()).toBe(roomId)
 		})
 
 		test('Players with duplicate names can still join', async ({ createPlayerContext }) => {
@@ -111,7 +133,7 @@ test.describe('Player join behaviour', () => {
 			})
 
 			const roomId = await createRoom(mic, 'Speaker')
-			await joinRoom(audience, roomId, 'Listener', 'audience')
+			await joinRoom(audience, roomId, null, 'audience')
 
 			await mic.roomPage.startCaptioningButton.click()
 			await mic.page.evaluate(() => {
@@ -140,8 +162,8 @@ test.describe('Player join behaviour', () => {
 async function createRoom(context: PlayerContext, name: string): Promise<string> {
 	await context.homePage.goto()
 	await context.homePage.createNewButton.click()
-	await context.homePage.nameInput.fill(name)
 	await context.homePage.micRoleOption.click()
+	await context.homePage.nameInput.fill(name)
 	await context.homePage.createRoomFormButton.click()
 
 	await expect(context.roomPage.startCaptioningButton).toBeVisible()
@@ -151,15 +173,15 @@ async function createRoom(context: PlayerContext, name: string): Promise<string>
 async function joinRoom(
 	context: PlayerContext,
 	roomId: string,
-	name: string,
+	name: string | null,
 	role: 'mic' | 'audience'
 ) {
 	await context.homePage.goto()
 	await context.homePage.joinExistingButton.click()
 	await context.homePage.roomIdInput.fill(roomId)
-	await context.homePage.nameInput.fill(name)
 	if (role === 'mic') {
 		await context.homePage.micRoleOption.click()
+		await context.homePage.nameInput.fill(name ?? '')
 	} else {
 		await context.homePage.audienceRoleOption.click()
 	}
