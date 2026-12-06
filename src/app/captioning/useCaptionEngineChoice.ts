@@ -14,6 +14,7 @@ function subscribe(listener: () => void) {
 }
 
 function getChoice(): CaptionEngineId {
+	if (!captionConfig.canChooseEngine) return captionConfig.defaultEngine
 	const stored = localStorage.getItem(STORAGE_KEY)
 	return captionEngineIds.find((id) => id === stored) ?? captionConfig.defaultEngine
 }

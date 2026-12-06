@@ -3,6 +3,7 @@ import { LoaderCircle, Mic, MicOff } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Caption } from '../../../room-logic/types'
 import {
+	captionConfig,
 	type CaptionEngineId,
 	CaptionLanguage,
 	getCaptionEngine,
@@ -275,29 +276,31 @@ export function MicButton({
 						</p>
 					)}
 				</div>
-				<div
-					role="group"
-					aria-label="Captioning engine"
-					className="flex rounded-full bg-gray-100 p-1 ring-1 ring-inset ring-gray-900/5"
-				>
-					{(Object.keys(engineLabels) as CaptionEngineId[]).map((id) => (
-						<button
-							key={id}
-							type="button"
-							aria-pressed={id === engineId}
-							disabled={listening || starting}
-							onClick={() => setEngineId(id)}
-							className={classNames(
-								'rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400',
-								id === engineId
-									? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-900/5'
-									: 'text-gray-500 hover:text-gray-900 disabled:hover:text-gray-500'
-							)}
-						>
-							{engineLabels[id]}
-						</button>
-					))}
-				</div>
+				{captionConfig.canChooseEngine && (
+					<div
+						role="group"
+						aria-label="Captioning engine"
+						className="flex rounded-full bg-gray-100 p-1 ring-1 ring-inset ring-gray-900/5"
+					>
+						{(Object.keys(engineLabels) as CaptionEngineId[]).map((id) => (
+							<button
+								key={id}
+								type="button"
+								aria-pressed={id === engineId}
+								disabled={listening || starting}
+								onClick={() => setEngineId(id)}
+								className={classNames(
+									'rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400',
+									id === engineId
+										? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-900/5'
+										: 'text-gray-500 hover:text-gray-900 disabled:hover:text-gray-500'
+								)}
+							>
+								{engineLabels[id]}
+							</button>
+						))}
+					</div>
+				)}
 			</div>
 		</div>
 	)

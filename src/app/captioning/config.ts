@@ -1,6 +1,6 @@
 import type { DataType } from '@huggingface/transformers'
 
-/** Central settings for how phones turn speech into captions; each mic picks an engine on the room screen. */
+/** Central settings for how phones turn speech into captions; in development each mic picks an engine on the room screen. */
 export const captionEngineIds = ['web-speech', 'local-model', 'zoom-scribe'] as const
 export type CaptionEngineId = (typeof captionEngineIds)[number]
 
@@ -13,8 +13,9 @@ export function isCaptionLanguage(value: unknown): value is CaptionLanguage {
 }
 
 export const captionConfig = {
-	/** Used until a phone picks an engine. */
+	/** Production always uses this; in development it's used until a phone picks an engine. */
 	defaultEngine: 'web-speech' as CaptionEngineId,
+	canChooseEngine: process.env.NODE_ENV === 'development',
 
 	localModel: {
 		/**
