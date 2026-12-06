@@ -4,6 +4,14 @@ import type { DataType } from '@huggingface/transformers'
 export const captionEngineIds = ['web-speech', 'local-model', 'zoom-scribe'] as const
 export type CaptionEngineId = (typeof captionEngineIds)[number]
 
+/** Languages a mic can transcribe, as BCP 47 tags for speech recognition. */
+export const captionLanguages = ['en-US', 'es-MX'] as const
+export type CaptionLanguage = (typeof captionLanguages)[number]
+
+export function isCaptionLanguage(value: unknown): value is CaptionLanguage {
+	return captionLanguages.includes(value as CaptionLanguage)
+}
+
 export const captionConfig = {
 	/** Used until a phone picks an engine. */
 	defaultEngine: 'web-speech' as CaptionEngineId,
@@ -35,7 +43,6 @@ export const captionConfig = {
 
 	/** Zoom Scribe Live, relayed through the party Worker which holds ZOOM_API_KEY. */
 	zoomScribe: {
-		language: 'en-US',
 		/** null lets Scribe choose; e.g. 'zoom-scribe-en-pro' for higher accuracy (premium). */
 		model: null as string | null,
 	},
