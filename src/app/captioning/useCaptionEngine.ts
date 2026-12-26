@@ -11,7 +11,6 @@ export function useCaptionEngine(
 	const [session, setSession] = useState<CaptionSession | null>(null)
 	const [starting, setStarting] = useState(false)
 	const [error, setError] = useState<{ engine: CaptionEngine; message: string } | null>(null)
-	const [progress, setProgress] = useState<string | null>(null)
 	const sessionRef = useRef<CaptionSession | null>(null)
 	const startingRef = useRef(false)
 	const mountedRef = useRef(true)
@@ -36,7 +35,6 @@ export function useCaptionEngine(
 				{
 					onCaption: (caption) => onCaptionRef.current(caption),
 					onError: reportError,
-					onProgress: setProgress,
 					onEnd: () => {
 						ended = true
 						sessionRef.current = null
@@ -56,7 +54,6 @@ export function useCaptionEngine(
 		} finally {
 			startingRef.current = false
 			setStarting(false)
-			setProgress(null)
 		}
 	}, [engine])
 
@@ -84,7 +81,6 @@ export function useCaptionEngine(
 		status: session?.status ?? null,
 		debugInfo: session?.debugInfo ?? null,
 		error: error?.engine === engine ? error.message : null,
-		progress,
 		start,
 		stop,
 	}

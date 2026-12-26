@@ -3,23 +3,14 @@ import { LoaderCircle, Mic, MicOff } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Caption } from '../../../room-logic/types'
 import {
-	captionConfig,
-	type CaptionEngineId,
 	CaptionLanguage,
 	getCaptionEngine,
 	isCaptionLanguage,
 	SpokenCaption,
 	useCaptionEngine,
-	useCaptionEngineChoice,
 } from '../captioning'
 import { useActiveRoom, useLocalPlayer } from '../hooks/useRoomState'
 import { useSpeakers } from './Speakers'
-
-const engineLabels: Record<CaptionEngineId, string> = {
-	'web-speech': 'Browser',
-	'local-model': 'On-device',
-	'zoom-scribe': 'External API',
-}
 
 function groupBySpeaker(captions: Caption[]): Caption[][] {
 	const groups: Caption[][] = []
@@ -151,8 +142,7 @@ export function useMicCaptioning() {
 	const { roomState, dispatch } = useActiveRoom()
 	const localPlayer = useLocalPlayer()
 	const playerId = localPlayer?.id
-	const [engineId, setEngineId] = useCaptionEngineChoice()
-	const engine = getCaptionEngine(engineId)
+	const engine = getCaptionEngine()
 	const roomId = roomState.roomId
 	const { language, setLanguage } = useCaptionLanguage()
 	const context = useMemo(
@@ -167,19 +157,16 @@ export function useMicCaptioning() {
 		},
 		[dispatch, playerId]
 	)
-	const { supported, listening, starting, error, progress, status, debugInfo, start, stop } =
+	const { supported, listening, starting, error, status, debugInfo, start, stop } =
 		useCaptionEngine(engine, context, sendCaption)
 	const isMic = localPlayer?.role === 'mic'
 
 	return {
 		isMic,
-		engineId,
-		setEngineId,
 		supported,
 		listening,
 		starting,
 		error,
-		progress,
 		devInfo:
 			process.env.NODE_ENV === 'development' && status
 				? [`${engine.name} ${status}`, debugInfo].filter(Boolean).join(' · ')
@@ -194,26 +181,20 @@ export function useMicCaptioning() {
 }
 
 export function MicButton({
-	engineId,
-	setEngineId,
 	supported,
 	listening,
 	starting,
 	error,
-	progress,
 	devInfo,
 	unsupportedMessage,
 	start,
 	stop,
 }: Pick<
 	ReturnType<typeof useMicCaptioning>,
-	| 'engineId'
-	| 'setEngineId'
 	| 'supported'
 	| 'listening'
 	| 'starting'
 	| 'error'
-	| 'progress'
 	| 'devInfo'
 	| 'unsupportedMessage'
 	| 'start'
@@ -223,7 +204,7 @@ export function MicButton({
 	let detail = 'Everyone in the room will see what you say.'
 	if (starting) {
 		title = 'Starting…'
-		detail = progress ?? 'Allow microphone access if your browser asks.'
+		detail = 'Allow microphone access if your browser asks.'
 	} else if (listening) {
 		title = 'You’re live'
 		detail = 'Tap the mic to stop.'
@@ -276,31 +257,6 @@ export function MicButton({
 						</p>
 					)}
 				</div>
-				{captionConfig.canChooseEngine && (
-					<div
-						role="group"
-						aria-label="Captioning engine"
-						className="flex rounded-full bg-gray-100 p-1 ring-1 ring-inset ring-gray-900/5"
-					>
-						{(Object.keys(engineLabels) as CaptionEngineId[]).map((id) => (
-							<button
-								key={id}
-								type="button"
-								aria-pressed={id === engineId}
-								disabled={listening || starting}
-								onClick={() => setEngineId(id)}
-								className={classNames(
-									'rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400',
-									id === engineId
-										? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-900/5'
-										: 'text-gray-500 hover:text-gray-900 disabled:hover:text-gray-500'
-								)}
-							>
-								{engineLabels[id]}
-							</button>
-						))}
-					</div>
-				)}
 			</div>
 		</div>
 	)
