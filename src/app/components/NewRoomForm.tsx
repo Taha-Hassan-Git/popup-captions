@@ -3,6 +3,7 @@ import classNames from 'classnames'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Role, roles } from '../../../room-logic/types'
+import { useCaptionSupport } from '../captioning'
 import { usePlayerId } from '../hooks/usePlayerId'
 import { generateRoomId } from '../utils/generateRoomId'
 import { Button } from './Button'
@@ -31,8 +32,12 @@ export default function NewRoomForm() {
 	const [showJoinExisting, setShowJoinExisting] = useState<boolean | undefined>(undefined)
 	const playerId = usePlayerId()
 	const needsName = formData.role === 'mic'
+	const { support: captionSupport, unsupportedMessage } = useCaptionSupport()
+	// mics are blocked until we know this browser can caption; audience phones never are
+	const micBlocked = formData.role === 'mic' && captionSupport !== 'supported'
 	const isSubmitDisabled =
 		!formData.role ||
+		micBlocked ||
 		(needsName && !formData.playerName.trim()) ||
 		(showJoinExisting && !formData.roomId)
 
@@ -146,6 +151,11 @@ export default function NewRoomForm() {
 							<span className="flex flex-col">
 								<span className="font-medium">{roleLabels[role]}</span>
 								<span className="text-sm text-gray-500">{roleDescriptions[role]}</span>
+								{role === 'mic' && formData.role === 'mic' && unsupportedMessage && (
+									<span role="alert" className="mt-1 text-sm text-red-600">
+										{unsupportedMessage}
+									</span>
+								)}
 							</span>
 						</label>
 					))}

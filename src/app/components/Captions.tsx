@@ -8,6 +8,7 @@ import {
 	isCaptionLanguage,
 	SpokenCaption,
 	useCaptionEngine,
+	useCaptionSupport,
 } from '../captioning'
 import { useActiveRoom, useLocalPlayer } from '../hooks/useRoomState'
 import { useSpeakers } from './Speakers'
@@ -160,6 +161,7 @@ export function useMicCaptioning() {
 	const { supported, listening, starting, error, status, debugInfo, start, stop } =
 		useCaptionEngine(engine, context, sendCaption)
 	const isMic = localPlayer?.role === 'mic'
+	const { unsupportedMessage } = useCaptionSupport()
 
 	return {
 		isMic,
@@ -171,8 +173,7 @@ export function useMicCaptioning() {
 			process.env.NODE_ENV === 'development' && status
 				? [`${engine.name} ${status}`, debugInfo].filter(Boolean).join(' · ')
 				: null,
-		unsupportedMessage:
-			isMic && !supported ? `${engine.name} isn't supported in this browser.` : null,
+		unsupportedMessage: isMic && !supported ? unsupportedMessage : null,
 		start,
 		stop,
 		language,
