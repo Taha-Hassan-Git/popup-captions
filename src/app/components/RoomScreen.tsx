@@ -5,9 +5,11 @@ import QRCode from 'react-qr-code'
 import { Role } from '../../../room-logic/types'
 import { CaptionLanguage, captionLanguages } from '../captioning'
 import { useActiveRoom } from '../hooks/useRoomState'
+import { getInviteUrl } from '../utils/inviteUrl'
 import { CaptionFeed, ListeningState, MicButton, useMicCaptioning } from './Captions'
 import { HowToPlayContent } from './HowToPlayContent'
 import { Modal } from './Modal'
+import { ReplacedNotice } from './ReplacedNotice'
 import { SpeakerBar, useSpeakers } from './Speakers'
 
 export const roleLabels: Record<Role, string> = { mic: 'Mic', audience: 'Audience' }
@@ -62,14 +64,6 @@ function LanguageToggle({
 const iconButton =
 	'grid size-10 shrink-0 place-items-center rounded-full text-gray-700 transition-colors hover:bg-gray-100 active:bg-gray-200 disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400'
 
-function getInviteUrl(roomId: string): string {
-	const url = new URL('/', window.location.origin)
-	const lanAddress = process.env.NEXT_PUBLIC_DEV_LAN_ADDRESS
-	if (lanAddress) url.hostname = lanAddress
-	url.searchParams.set('roomId', roomId)
-	return url.toString()
-}
-
 export function RoleIcon({ role, className }: { role: Role; className?: string }) {
 	const Icon = role === 'mic' ? Mic : Eye
 	return <Icon aria-label={roleLabels[role]} className={className} />
@@ -115,6 +109,7 @@ export function RoomScreen() {
 	return (
 		<div className="h-full flex flex-col">
 			<SpeakerBar />
+			<ReplacedNotice />
 			<div className="flex-1 min-h-0">{content}</div>
 			<nav aria-label="Room controls" className="shrink-0 p-4">
 				<div className="flex items-center gap-1 rounded-full bg-white p-1.5 shadow-lg shadow-gray-900/5 ring-1 ring-gray-900/5">

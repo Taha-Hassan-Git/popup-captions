@@ -94,6 +94,7 @@ export const webSpeechEngine: CaptionEngine = {
 		if (local) recognition.processLocally = true
 
 		let active = true
+		let heardAnything = false
 		let idsByIndex = new Map<number, string>()
 		let last: { id: string; text: string; at: number } | null = null
 		let sessionStartedAt = Date.now()
@@ -101,6 +102,7 @@ export const webSpeechEngine: CaptionEngine = {
 		const pending = new Map<string, string>()
 
 		recognition.onresult = (event) => {
+			heardAnything = true
 			quickEndsInARow = 0
 			for (let i = event.resultIndex; i < event.results.length; i++) {
 				const result = event.results[i]
@@ -126,7 +128,17 @@ export const webSpeechEngine: CaptionEngine = {
 		recognition.onerror = (event) => {
 			if (event.error === 'no-speech' || event.error === 'aborted') return
 			active = false
-			onError(errorMessages[event.error] ?? `Speech recognition error: ${event.error}`)
+			// Brave (desktop) has the API but no speech service behind it: it fails with 'network'
+			// straight away even though the phone is online
+			const browserUnsupported =
+				event.error === 'service-not-allowed' ||
+				(event.error === 'network' && !heardAnything && navigator.onLine !== false)
+			onError(
+				browserUnsupported
+					? "This browser can't turn speech into captions."
+					: (errorMessages[event.error] ?? `Speech recognition error: ${event.error}`),
+				{ browserUnsupported }
+			)
 		}
 
 		recognition.onend = () => {

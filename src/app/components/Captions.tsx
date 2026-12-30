@@ -8,9 +8,10 @@ import {
 	isCaptionLanguage,
 	SpokenCaption,
 	useCaptionEngine,
-	useCaptionSupport,
 } from '../captioning'
 import { useActiveRoom, useLocalPlayer } from '../hooks/useRoomState'
+import { getJoinUrl } from '../utils/inviteUrl'
+import { CaptionSupportModal } from './CaptionSupportModal'
 import { useSpeakers } from './Speakers'
 
 function groupBySpeaker(captions: Caption[]): Caption[][] {
@@ -158,10 +159,23 @@ export function useMicCaptioning() {
 		},
 		[dispatch, playerId]
 	)
-	const { supported, listening, starting, error, status, debugInfo, start, stop } =
-		useCaptionEngine(engine, context, sendCaption)
+	const {
+		supported,
+		browserUnsupported,
+		listening,
+		starting,
+		error,
+		status,
+		debugInfo,
+		start,
+		stop,
+	} = useCaptionEngine(engine, context, sendCaption)
 	const isMic = localPlayer?.role === 'mic'
-	const { unsupportedMessage } = useCaptionSupport()
+
+	// a mic replaced from another device stops being one; stop listening, as its captions are ignored
+	useEffect(() => {
+		if (!isMic) stop()
+	}, [isMic, stop])
 
 	return {
 		isMic,
@@ -173,7 +187,9 @@ export function useMicCaptioning() {
 			process.env.NODE_ENV === 'development' && status
 				? [`${engine.name} ${status}`, debugInfo].filter(Boolean).join(' · ')
 				: null,
-		unsupportedMessage: isMic && !supported ? unsupportedMessage : null,
+		unsupportedMessage:
+			isMic && !supported ? "This browser can't turn speech into captions." : null,
+		browserUnsupported: isMic && browserUnsupported,
 		start,
 		stop,
 		language,
@@ -188,6 +204,7 @@ export function MicButton({
 	error,
 	devInfo,
 	unsupportedMessage,
+	browserUnsupported,
 	start,
 	stop,
 }: Pick<
@@ -198,6 +215,7 @@ export function MicButton({
 	| 'error'
 	| 'devInfo'
 	| 'unsupportedMessage'
+	| 'browserUnsupported'
 	| 'start'
 	| 'stop'
 >) {
@@ -211,6 +229,12 @@ export function MicButton({
 		detail = 'Tap the mic to stop.'
 	}
 	const problem = unsupportedMessage ?? error
+	const { roomState } = useActiveRoom()
+	const localPlayer = useLocalPlayer()
+	// opens by itself for each new reason this browser can't caption, and again from the link
+	const supportProblem = browserUnsupported ? problem : null
+	const [dismissedProblem, setDismissedProblem] = useState<string | null>(null)
+	const supportModalOpen = supportProblem !== null && supportProblem !== dismissedProblem
 
 	return (
 		// scrolls instead of spilling over neighbours when the captions panel leaves it little height
@@ -252,6 +276,15 @@ export function MicButton({
 					<p className={classNames('mt-1 text-sm', problem ? 'text-red-600' : 'text-gray-500')}>
 						{problem ?? detail}
 					</p>
+					{supportProblem && (
+						<button
+							type="button"
+							onClick={() => setDismissedProblem(null)}
+							className="mt-2 text-sm font-semibold text-gray-900 underline underline-offset-2"
+						>
+							See what works
+						</button>
+					)}
 					{devInfo && (
 						<p className="mt-3 rounded-md bg-amber-100 px-2 py-1 font-mono text-xs text-amber-900">
 							{devInfo}
@@ -259,6 +292,18 @@ export function MicButton({
 					)}
 				</div>
 			</div>
+			<CaptionSupportModal
+				open={supportModalOpen}
+				onOpenChange={(open) => setDismissedProblem(open ? null : supportProblem)}
+				getLink={() =>
+					getJoinUrl({
+						roomId: roomState.roomId,
+						role: 'mic',
+						name: localPlayer?.name,
+						replaces: localPlayer?.id,
+					})
+				}
+			/>
 		</div>
 	)
 }

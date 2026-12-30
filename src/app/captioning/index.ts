@@ -9,8 +9,8 @@ export type {
 } from './types'
 export { useCaptionEngine } from './useCaptionEngine'
 export {
+	captionSupportAdvice,
 	isAppleMobile,
-	unsupportedBrowserMessage,
 	useCaptionSupport,
 	type CaptionSupport,
 } from './useCaptionSupport'

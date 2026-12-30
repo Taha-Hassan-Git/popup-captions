@@ -5,8 +5,11 @@ export type SpokenCaption = Omit<Caption, 'playerId'>
 
 export interface CaptionCallbacks {
 	onCaption(caption: SpokenCaption): void
-	/** Report a problem to the user. Fatal errors should be followed by `onEnd`. */
-	onError(message: string): void
+	/**
+	 * Report a problem to the user. Fatal errors should be followed by `onEnd`. Set
+	 * `browserUnsupported` when this browser can't caption at all, so switching browser is the fix.
+	 */
+	onError(message: string, options?: { browserUnsupported?: boolean }): void
 	/** Called exactly once, when the session has fully stopped for any reason. */
 	onEnd(): void
 }
