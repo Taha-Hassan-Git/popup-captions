@@ -41,7 +41,8 @@ export default defineConfig({
 			use: { ...devices['Desktop Chrome'] },
 		},
 
-		// no Firefox: it has no speech recognition, so it can't join as a mic, which most tests need
+		// no Firefox: Playwright's build has no speech recognition yet, so it can't join as a mic,
+		// which most tests need
 		{
 			name: 'webkit',
 			use: { ...devices['Desktop Safari'] },

@@ -8,9 +8,4 @@ export type {
 	SpokenCaption,
 } from './types'
 export { useCaptionEngine } from './useCaptionEngine'
-export {
-	captionSupportAdvice,
-	isAppleMobile,
-	useCaptionSupport,
-	type CaptionSupport,
-} from './useCaptionSupport'
+export { useCaptionSupport, type CaptionSupport } from './useCaptionSupport'

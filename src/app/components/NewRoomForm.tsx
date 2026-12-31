@@ -36,7 +36,7 @@ export default function NewRoomForm() {
 	const [showJoinExisting, setShowJoinExisting] = useState<boolean | undefined>(undefined)
 	const playerId = usePlayerId()
 	const needsName = formData.role === 'mic'
-	const { support: captionSupport } = useCaptionSupport()
+	const captionSupport = useCaptionSupport()
 	const [supportModalOpen, setSupportModalOpen] = useState(false)
 	// mics are blocked until we know this browser can caption; audience phones never are
 	const micBlocked = formData.role === 'mic' && captionSupport !== 'supported'
