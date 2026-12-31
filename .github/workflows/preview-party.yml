@@ -1,0 +1,70 @@
+# Gives every pull request its own party server.
+#
+# The Vercel preview builds the frontend with the branch's Worker baked in (see
+# resolvePartyHost in next.config.ts); this deploys the Worker that name refers
+# to. A distinct Worker name gets its own Durable Object namespace, so a preview
+# never shares rooms with production.
+name: Preview party server
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+concurrency:
+  group: preview-party-${{ github.event.pull_request.number }}
+  # A queued deploy can be dropped; a queued teardown must not be.
+  cancel-in-progress: ${{ github.event.action != 'closed' }}
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    # Pull requests from forks are not given secrets, so there is nothing to
+    # deploy with. Skip rather than fail a contributor's PR.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Work out the Worker name for this branch
+        id: worker
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: echo "name=$(node scripts/preview-name.js "$BRANCH")" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy the preview party server
+        if: github.event.action != 'closed'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy --name "${{ steps.worker.outputs.name }}"
+
+      - name: Tear the preview party server down
+        if: github.event.action == 'closed'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        # Deleting the Worker takes its Durable Objects with it. Preview rooms
+        # are throwaway, and left alone these accumulate against the account's
+        # Worker limit.
+        run: npx wrangler delete "${{ steps.worker.outputs.name }}" --force
+
+      - name: Summarise
+        if: always()
+        run: |
+          {
+            echo "### Preview party server"
+            echo
+            if [ "${{ github.event.action }}" = "closed" ]; then
+              echo "Deleted \`${{ steps.worker.outputs.name }}\`."
+            else
+              echo "Deployed \`${{ steps.worker.outputs.name }}\`."
+              echo
+              echo "The Vercel preview for this branch is built against it."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

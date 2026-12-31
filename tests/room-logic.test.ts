@@ -86,8 +86,75 @@ describe('When joining a room...', () => {
 
 		const players = roomManager.getState().players
 		expect(players).toHaveLength(2)
-		expect(players[1].name).not.toEqual(PLAYER_1)
-		expect(players[1].name.startsWith(PLAYER_1)).toBe(true)
+		expect(players[1].name).toEqual(`${PLAYER_1} (2)`)
+	})
+
+	it('numbers further namesakes, ignoring capitals and spaces', () => {
+		for (const [id, name] of [
+			[PLAYER_2, PLAYER_1],
+			['player3', ` ${PLAYER_1.toUpperCase()} `],
+		]) {
+			roomManager.handleAction({ type: 'player-joined', payload: { id, name, role: 'mic' } })
+		}
+
+		const names = roomManager.getState().players.map((player) => player.name)
+		expect(names).toEqual([PLAYER_1, `${PLAYER_1} (2)`, `${PLAYER_1.toUpperCase()} (3)`])
+	})
+})
+
+describe('When a mic replaces another...', () => {
+	beforeEach(() => {
+		roomManager = RoomManager.createNew({
+			playerName: 'Sam',
+			playerId: 'old-sam',
+			roomId: ROOM_ID,
+			role: 'mic',
+		})
+		roomManager.handleAction({
+			type: 'player-joined',
+			payload: { id: PLAYER_2, name: 'Alex', role: 'mic' },
+		})
+		roomManager.handleAction({
+			type: 'caption',
+			payload: { id: 'c1', playerId: 'old-sam', text: 'hello', final: true },
+		})
+		roomManager.handleAction({
+			type: 'player-replaced',
+			payload: { replacedId: 'old-sam', name: 'Sam', id: 'new-sam' },
+		})
+	})
+
+	it('takes their place in the room, so they keep their colour', () => {
+		expect(roomManager.getState().players).toEqual([
+			{ id: 'new-sam', name: 'Sam', role: 'mic' },
+			{ id: PLAYER_2, name: 'Alex', role: 'mic' },
+		])
+	})
+
+	it('keeps their earlier captions under the new id', () => {
+		expect(roomManager.getState().captions).toEqual([
+			{ id: 'c1', playerId: 'new-sam', text: 'hello', final: true },
+		])
+	})
+
+	it('ignores captions still coming from the replaced device', () => {
+		roomManager.handleAction({
+			type: 'caption',
+			payload: { id: 'c2', playerId: 'old-sam', text: 'stale', final: true },
+		})
+		expect(roomManager.getState().captions).toHaveLength(1)
+	})
+
+	it('just joins when the speaker to replace has gone', () => {
+		roomManager.handleAction({
+			type: 'player-replaced',
+			payload: { replacedId: 'missing', name: 'Alex', id: 'player3' },
+		})
+		expect(roomManager.getState().players.at(-1)).toEqual({
+			id: 'player3',
+			name: 'Alex (2)',
+			role: 'mic',
+		})
 	})
 })
 

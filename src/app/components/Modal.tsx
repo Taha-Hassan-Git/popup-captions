@@ -2,18 +2,23 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { ReactElement, ReactNode } from 'react'
 
+/** Opens from `trigger`, or pass `open` and `onOpenChange` to open it from code. */
 export function Modal({
 	trigger,
 	title,
 	children,
+	open,
+	onOpenChange,
 }: {
-	trigger: ReactElement
+	trigger?: ReactElement
 	title: string
 	children: ReactNode
+	open?: boolean
+	onOpenChange?: (open: boolean) => void
 }) {
 	return (
-		<Dialog.Root>
-			<Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
+		<Dialog.Root open={open} onOpenChange={onOpenChange}>
+			{trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
 			<Dialog.Portal>
 				<Dialog.Overlay className="fixed inset-0 bg-gray-950/40 backdrop-blur-sm data-[state=open]:animate-fade-in" />
 				<Dialog.Content

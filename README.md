@@ -96,11 +96,15 @@ npx wrangler login    # one-time; authenticates your Cloudflare account
 npm run deploy:party  # deploys to https://popup.<your-subdomain>.workers.dev
 ```
 
-Then set the following env var on your app host (e.g. Vercel):
+Then set your workers.dev subdomain on your app host (e.g. Vercel):
 
 ```env
-NEXT_PUBLIC_PARTYKIT_HOST=popup.<your-subdomain>.workers.dev
+WORKERS_SUBDOMAIN=<your-subdomain>
 ```
+
+Each pull request gets its own party server, with its own rooms, so a branch can be tried
+without touching production. It's deployed when the pull request opens and deleted when it
+closes, and the pull request's preview build connects to it.
 
 ## Project Structure
 

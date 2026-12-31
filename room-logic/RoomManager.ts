@@ -1,3 +1,4 @@
+import { uniqueSpeakerName } from './names'
 import { Action, Caption, Player, Role, RoomFormInfo, RoomInfo } from './types'
 
 export const MAX_CAPTIONS = 50
@@ -47,6 +48,11 @@ export class RoomManager {
 				this.handlePlayerJoined(name, id, role)
 				break
 			}
+			case 'player-replaced': {
+				const { replacedId, name, id } = action.payload
+				this.handlePlayerReplaced(replacedId, name, id)
+				break
+			}
 			case 'caption': {
 				this.handleCaption(action.payload)
 				break
@@ -79,27 +85,37 @@ export class RoomManager {
 		this.room = { ...this.room, captions: captions.slice(-MAX_CAPTIONS) }
 	}
 
-	private readonly playerNameAdditions: string[] = [
-		'The Second',
-		'But Cooler',
-		'2 Electric Boogaloo',
-		'Jr',
-	]
 	private handlePlayerJoined(playerName: string, id: string, role: Role): void {
 		const name = playerNameFor(role, playerName)
-		const others = this.room.players.filter((player) => player.id !== id)
-		const nameTaken = role === 'mic' && others.some((player) => player.name === name)
-		const nameToUse = nameTaken
-			? `${name} ${this.playerNameAdditions[Math.floor(Math.random() * this.playerNameAdditions.length)]}`
-			: name
+		const nameToUse = role === 'mic' ? uniqueSpeakerName(this.room.players, name, [id]) : name
 
 		const joiningPlayer: Player = { name: nameToUse, id, role }
-		const isRejoining = others.length !== this.room.players.length
+		const isRejoining = this.room.players.some((player) => player.id === id)
 
 		const newPlayers = isRejoining
 			? this.room.players.map((player) => (player.id === id ? joiningPlayer : player))
 			: [...this.room.players, joiningPlayer]
 
 		this.room = { ...this.room, players: newPlayers }
+	}
+
+	private handlePlayerReplaced(replacedId: string, playerName: string, id: string): void {
+		const replaced = this.room.players.find((player) => player.id === replacedId)
+		if (replaced?.role !== 'mic' || replacedId === id) {
+			this.handlePlayerJoined(playerName, id, 'mic')
+			return
+		}
+		const name = uniqueSpeakerName(this.room.players, playerNameFor('mic', playerName), [
+			replacedId,
+			id,
+		])
+		// the new player takes the old one's place, so it keeps the same colour
+		const players = this.room.players
+			.filter((player) => player.id !== id)
+			.map((player) => (player.id === replacedId ? { name, id, role: 'mic' as const } : player))
+		const captions = this.room.captions.map((caption) =>
+			caption.playerId === replacedId ? { ...caption, playerId: id } : caption
+		)
+		this.room = { ...this.room, players, captions }
 	}
 }

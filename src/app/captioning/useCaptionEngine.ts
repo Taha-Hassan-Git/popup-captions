@@ -10,7 +10,11 @@ export function useCaptionEngine(
 	const supported = useMemo(() => engine.isSupported(), [engine])
 	const [session, setSession] = useState<CaptionSession | null>(null)
 	const [starting, setStarting] = useState(false)
-	const [error, setError] = useState<{ engine: CaptionEngine; message: string } | null>(null)
+	const [error, setError] = useState<{
+		engine: CaptionEngine
+		message: string
+		browserUnsupported: boolean
+	} | null>(null)
 	const sessionRef = useRef<CaptionSession | null>(null)
 	const startingRef = useRef(false)
 	const mountedRef = useRef(true)
@@ -27,7 +31,8 @@ export function useCaptionEngine(
 		startingRef.current = true
 		setStarting(true)
 		setError(null)
-		const reportError = (message: string) => setError({ engine, message })
+		const reportError = (message: string, options?: { browserUnsupported?: boolean }) =>
+			setError({ engine, message, browserUnsupported: !!options?.browserUnsupported })
 
 		let ended = false
 		try {
@@ -81,6 +86,8 @@ export function useCaptionEngine(
 		status: session?.status ?? null,
 		debugInfo: session?.debugInfo ?? null,
 		error: error?.engine === engine ? error.message : null,
+		/** This browser can't caption: it lacks the feature, or it has it but it doesn't work. */
+		browserUnsupported: !supported || (error?.engine === engine && error.browserUnsupported),
 		start,
 		stop,
 	}

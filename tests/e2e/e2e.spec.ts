@@ -95,17 +95,76 @@ test.describe('Player join behaviour', () => {
 			await expect(guest.roomPage.inviteButton).toBeVisible()
 			expect(guest.roomPage.getRoomIdFromUrl()).toBe(roomId)
 		})
+	})
 
-		test('Players with duplicate names can still join', async ({ createPlayerContext }) => {
+	test.describe('Speakers with the same name', () => {
+		const dialog = (player: PlayerContext) => player.page.getByRole('dialog')
+
+		test('Keep both joins as "Name (2)" when the other speaker is connected', async ({
+			createPlayerContext,
+		}) => {
 			const [player1, player2] = await createPlayerContext(2)
-
-			// Host creates the room
 			const roomId = await createRoom(player1, 'SameName')
 
-			// Player 2 joins with the same name
-			await joinRoom(player2, roomId, 'SameName', 'mic')
+			await fillJoinForm(player2, roomId, 'samename')
+			await expect(dialog(player2)).toContainText('This room already has a speaker named SameName')
+			await expect(dialog(player2)).toContainText('SameName has the room open right now')
+			await player2.page.getByRole('button', { name: 'Keep both' }).click()
+
+			await expect(player2.roomPage.startCaptioningButton).toBeVisible()
 			await expect(player1.roomPage.speakers).toHaveCount(2)
-			await expect(player2.roomPage.speakers).toHaveCount(2)
+			await expect(player1.page.getByTestId('speaker-bar')).toContainText('samename (2)')
+		})
+
+		test('Replace takes over a speaker who has left, keeping one speaker', async ({
+			createPlayerContext,
+		}) => {
+			const [player1, player2, audience] = await createPlayerContext(3)
+			const roomId = await createRoom(player1, 'Sam')
+			await joinRoom(audience, roomId, null, 'audience')
+			await player1.page.close()
+
+			await fillJoinForm(player2, roomId, 'Sam')
+			await expect(dialog(player2)).toContainText('If that’s you on another phone or browser')
+			await player2.page.getByRole('button', { name: 'Replace the other Sam' }).click()
+
+			await expect(player2.roomPage.startCaptioningButton).toBeVisible()
+			await expect(audience.roomPage.speakers).toHaveCount(1)
+		})
+
+		test('Change my name refuses names already in the room', async ({ createPlayerContext }) => {
+			const [player1, player2, player3] = await createPlayerContext(3)
+			const roomId = await createRoom(player1, 'Sam')
+			await joinRoom(player2, roomId, 'Alex', 'mic')
+
+			await fillJoinForm(player3, roomId, 'Sam')
+			await player3.page.getByRole('button', { name: 'Change my name' }).click()
+			const newName = player3.page.getByLabel('Your new name')
+			await newName.fill(' alex')
+			await expect(dialog(player3)).toContainText('Someone in this room is already called Alex.')
+			await expect(player3.page.getByRole('button', { name: 'Join', exact: true })).toBeDisabled()
+
+			await newName.fill('Jo')
+			await player3.page.getByRole('button', { name: 'Join as Jo' }).click()
+			await expect(player3.roomPage.startCaptioningButton).toBeVisible()
+			await expect(player1.page.getByTestId('speaker-bar')).toContainText('Jo')
+			await expect(player1.roomPage.speakers).toHaveCount(3)
+		})
+
+		test('A copied link takes over without asking, and the old device is told', async ({
+			createPlayerContext,
+		}) => {
+			const [oldDevice, newDevice] = await createPlayerContext(2)
+			const roomId = await createRoom(oldDevice, 'Sam')
+			const oldId = await oldDevice.page.evaluate(() => localStorage.getItem('playerId'))
+
+			await newDevice.page.goto(`/?roomId=${roomId}&role=mic&name=Sam&replaces=${oldId}`)
+			await newDevice.homePage.joinRoomFormButton.click()
+
+			await expect(newDevice.roomPage.startCaptioningButton).toBeVisible()
+			await expect(newDevice.roomPage.speakers).toHaveCount(1)
+			await expect(dialog(oldDevice)).toContainText('Another device took over as Sam')
+			await expect(oldDevice.roomPage.startCaptioningButton).toBeHidden()
 		})
 	})
 
@@ -168,6 +227,16 @@ async function createRoom(context: PlayerContext, name: string): Promise<string>
 
 	await expect(context.roomPage.startCaptioningButton).toBeVisible()
 	return context.roomPage.getRoomIdFromUrl()
+}
+
+/** Fills in the join form as a mic and submits it, without waiting to get in. */
+async function fillJoinForm(context: PlayerContext, roomId: string, name: string) {
+	await context.homePage.goto()
+	await context.homePage.joinExistingButton.click()
+	await context.homePage.roomIdInput.fill(roomId)
+	await context.homePage.micRoleOption.click()
+	await context.homePage.nameInput.fill(name)
+	await context.homePage.joinRoomFormButton.click()
 }
 
 async function joinRoom(

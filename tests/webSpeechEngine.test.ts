@@ -29,6 +29,7 @@ function emit(resultIndex: number, results: [string, boolean][]) {
 let captions: SpokenCaption[]
 let session: CaptionSession
 let errors: string[]
+let unsupportedFlags: boolean[]
 let now: number
 
 /** The latest version of each caption, in the order they first appeared. */
@@ -41,6 +42,7 @@ function shownCaptions() {
 beforeEach(async () => {
 	captions = []
 	errors = []
+	unsupportedFlags = []
 	now = 1_000_000
 	jest.spyOn(Date, 'now').mockImplementation(() => now)
 	Object.assign(globalThis, {
@@ -49,7 +51,10 @@ beforeEach(async () => {
 	session = await webSpeechEngine.start(
 		{
 			onCaption: (caption) => captions.push(caption),
-			onError: (message) => errors.push(message),
+			onError: (message, options) => {
+				errors.push(message)
+				unsupportedFlags.push(!!options?.browserUnsupported)
+			},
 			onEnd: () => {},
 		},
 		{ roomId: 'room', playerId: 'player', language: 'en-US' }
@@ -137,5 +142,22 @@ describe('Web Speech engine', () => {
 		expect(errors).toEqual([])
 		// the unfinished phrase was kept as final rather than dropped
 		expect(shownCaptions()).toEqual([expect.objectContaining({ text: 'hello', final: true })])
+	})
+
+	it('treats a network error before anything is heard as the browser not supporting captions (desktop Brave)', () => {
+		FakeRecognition.instance.onerror?.({ error: 'network' })
+		expect(unsupportedFlags).toEqual([true])
+	})
+
+	it('treats a network error after captions have arrived as a connection problem', () => {
+		emit(0, [['hello', true]])
+		FakeRecognition.instance.onerror?.({ error: 'network' })
+		expect(unsupportedFlags).toEqual([false])
+		expect(errors).toEqual(['Speech recognition needs a network connection on this device.'])
+	})
+
+	it('treats a blocked microphone as something the person can fix, not an unsupported browser', () => {
+		FakeRecognition.instance.onerror?.({ error: 'not-allowed' })
+		expect(unsupportedFlags).toEqual([false])
 	})
 })
