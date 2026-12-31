@@ -41,11 +41,7 @@ export default defineConfig({
 			use: { ...devices['Desktop Chrome'] },
 		},
 
-		{
-			name: 'firefox',
-			use: { ...devices['Desktop Firefox'] },
-		},
-
+		// no Firefox: it has no speech recognition, so it can't join as a mic, which most tests need
 		{
 			name: 'webkit',
 			use: { ...devices['Desktop Safari'] },

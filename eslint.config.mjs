@@ -21,6 +21,13 @@ const eslintConfig = defineConfig([
 		},
 	},
 	{
+		// build scripts are plain CommonJS so next.config.ts and the deploy workflow can both run them
+		files: ['scripts/**/*.js'],
+		rules: {
+			'@typescript-eslint/no-require-imports': 'off',
+		},
+	},
+	{
 		// Playwright fixtures use a callback conventionally named `use`, which the
 		// react-hooks plugin mistakes for a React Hook. Disable that rule for tests.
 		files: ['tests/**'],
